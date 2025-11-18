@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>메모장</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #f5f6fa;
+            font-family: "Pretendard", sans-serif;
+            color: #2f3640;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #273c75;
+        }
+
+        .memo-form {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+            width: 500px;
+            margin: 0 auto 30px auto;
+        }
+
+        .memo-form input, .memo-form textarea {
+            width: 95%;
+            padding: 10px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            border: 1px solid #dcdde1;
+            font-size: 15px;
+        }
+
+        .memo-form button {
+            width: 100%;
+            padding: 14px;
+            background: #00a8ff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .memo-form button:hover {
+            background: #0097e6;
+        }
+
+        .memo-list {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .memo-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.07);
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .memo-card h3 {
+            margin: 0 0 10px 0;
+        }
+
+        .memo-card p {
+            white-space: pre-wrap;
+        }
+
+        .date-info {
+            color: #888;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+
+        .btn-group {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .btn {
+            padding: 6px 10px;
+            margin-left: 6px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .btn-edit {
+            background: #e1b12c;
+            color: white;
+        }
+
+        .btn-edit:hover {
+            background: #d79a1b;
+        }
+
+        .btn-delete {
+            background: #e84118;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #c23616;
+        }
+    </style>
+</head>
+<body>
+
+<h1>📝 메모장</h1>
+
+<div class="memo-form">
+    <input id="title" placeholder="제목 입력">
+    <textarea id="content" placeholder="내용 입력" rows="4"></textarea>
+    <button onclick="createMemo()">메모 추가</button>
+</div>
+
+<div class="memo-list" id="memo-list"></div>
+
+<script>
+    const API = "http://localhost:8080/api/memo";
+
+    // 전체 조회
+    async function loadMemos() {
+        const res = await fetch(API);
+        const memos = await res.json();
+
+        const box = document.getElementById("memo-list");
+        box.innerHTML = "";
+
+        memos.forEach(memo => {
+            const card = document.createElement("div");
+            card.className = "memo-card";
+            card.innerHTML = `
+                <h3>${memo.title}</h3>
+                <p>${memo.content}</p>
+                <div class="date-info">
+                    작성: ${formatDate(memo.createdAt)}<br>
+                    수정: ${formatDate(memo.modifiedAt)}
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-edit" onclick="editMemo(${memo.id}, '${memo.title}', '${memo.content}')">수정</button>
+                    <button class="btn btn-delete" onclick="deleteMemo(${memo.id})">삭제</button>
+                </div>
+            `;
+
+            box.appendChild(card);
+        });
+    }
+
+    // 생성
+    async function createMemo() {
+        const title = document.getElementById("title").value;
+        const content = document.getElementById("content").value;
+
+        await fetch(API, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({title, content})
+        });
+
+        document.getElementById("title").value = "";
+        document.getElementById("content").value = "";
+        loadMemos();
+    }
+
+    // 삭제
+    async function deleteMemo(id) {
+        if (!confirm("정말 삭제할까요?")) return;
+        await fetch(`${API}/${id}`, { method: "DELETE" });
+        loadMemos();
+    }
+
+    // 수정
+    async function editMemo(id, oldTitle, oldContent) {
+        const title = prompt("새 제목 입력", oldTitle);
+        const content = prompt("새 내용 입력", oldContent);
+
+        if (!title || !content) return;
+
+        await fetch(`${API}/${id}`, {
+            method: "PUT",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({title, content})
+        });
+
+        loadMemos();
+    }
+
+    // 날짜 포맷
+    function formatDate(dateString) {
+        if (!dateString) return "";
+        const d = new Date(dateString);
+        return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    loadMemos();
+</script>
+
+</body>
+</html>
